@@ -1,0 +1,969 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="KS Desk"><meta name="theme-color" content="#f5f6f9"></head><body>
+<title>KS Operations Desk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A private phone workflow app for an operations consultant. Guided daily, weekly and monthly workflows, tasks with automatic follow-ups, staff notes, contracts and renewal dates, website and app milestones, expenses and invoices, issues to escalate, recommendations waiting for approval, monthly targets, draft WhatsApp messages and weekly and monthly reports. Similar to a task tracker, a contract register and a daily operations log.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap">
+<style>
+/* Layout concept: soft light canvas, round white cards, one blue accent. Top-left menu opens a slide-in drawer; forms and workflows slide up. */
+:root{
+  --bg:#f5f6f9; --card:#ffffff; --surface:#eef0f5; --line:#e6e8ef; --fg:#0f1320; --muted:#667085;
+  --accent:#2d5bff; --accent-fg:#ffffff; --accent-soft:#eaf0ff;
+  --ok:#0f8a57; --ok-soft:#e1f5ec; --warn:#a15c00; --warn-soft:#fff1d6; --bad:#d12f2f; --bad-soft:#fde8e8;
+  --sh1:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06);
+  --sh2:0 12px 32px -8px rgba(16,24,40,.16);
+  --scrim:rgba(15,19,32,.42);
+  --font-body:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-head:'Sora','Manrope',system-ui,-apple-system,sans-serif;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d0f15; --card:#151923; --surface:#1c2130; --line:#262c3b; --fg:#f1f3f9; --muted:#9aa3b5;
+    --accent:#7d9bff; --accent-fg:#0d0f15; --accent-soft:#1a2547;
+    --ok:#4ccb8b; --ok-soft:#12301f; --warn:#f2a34b; --warn-soft:#3a2a0f; --bad:#ff7d7d; --bad-soft:#3d1717;
+    --sh1:0 1px 2px rgba(0,0,0,.4); --sh2:0 12px 32px -8px rgba(0,0,0,.7); --scrim:rgba(0,0,0,.6); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d0f15; --card:#151923; --surface:#1c2130; --line:#262c3b; --fg:#f1f3f9; --muted:#9aa3b5;
+  --accent:#7d9bff; --accent-fg:#0d0f15; --accent-soft:#1a2547;
+  --ok:#4ccb8b; --ok-soft:#12301f; --warn:#f2a34b; --warn-soft:#3a2a0f; --bad:#ff7d7d; --bad-soft:#3d1717;
+  --sh1:0 1px 2px rgba(0,0,0,.4); --sh2:0 12px 32px -8px rgba(0,0,0,.7); --scrim:rgba(0,0,0,.6); color-scheme:dark;
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:19}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;text-align:left}
+h1,h2,h3{font-family:var(--font-head);margin:0;letter-spacing:-.01em}
+.wrap{max-width:640px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.muted{color:var(--muted)} .small{font-size:13.5px}
+/* header */
+.top{position:sticky;top:env(safe-area-inset-top);z-index:20;display:flex;align-items:center;gap:10px;padding:10px 0;background:var(--bg)}
+.top h1{font-size:19px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sync{font-size:12px;color:var(--muted);white-space:nowrap}
+.ib{width:44px;height:44px;border-radius:14px;background:var(--card);box-shadow:var(--sh1);display:grid;place-items:center;flex:none;transition:transform .2s var(--ease),background .2s}
+.ib:active{transform:scale(.92)}
+.ib svg{width:22px;height:22px;stroke:var(--fg);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* page enter */
+#view>*{animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0)*55ms)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--sh1);padding:18px;margin:0 0 14px}
+.card h2{font-size:16px;font-weight:600;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+/* greeting */
+.hi{padding:6px 2px 18px}
+.hi h2{font-size:26px;font-weight:600;line-height:1.2}
+.hi p{margin:6px 0 0;color:var(--muted)}
+/* ring */
+.ringrow{display:flex;align-items:center;gap:16px}
+.ring{width:84px;height:84px;flex:none;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.ring .t{stroke:var(--surface)} .ring .p{stroke:var(--accent);stroke-dasharray:var(--c);stroke-dashoffset:var(--c);transition:stroke-dashoffset 1.1s var(--ease) .15s}
+.ring.go .p{stroke-dashoffset:var(--o)}
+.big{font-family:var(--font-head);font-size:22px;font-weight:600;line-height:1.2}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:14px;background:var(--surface);font-weight:600;font-size:15px;text-align:center;transition:transform .2s var(--ease),filter .2s}
+.btn:active{transform:scale(.96)}
+.btn.primary{background:var(--accent);color:var(--accent-fg)}
+.btn.danger{background:var(--bad-soft);color:var(--bad)}
+.btn.block{width:100%}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap}
+.btn-row>.btn{flex:1}
+.wf{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}
+.wf button{background:var(--card);box-shadow:var(--sh1);border-radius:20px;padding:16px;display:grid;gap:6px;transition:transform .25s var(--ease)}
+.wf button:active{transform:scale(.96)}
+.wf .ic{width:38px;height:38px;border-radius:12px;background:var(--accent-soft);display:grid;place-items:center}
+.wf .ic svg{width:20px;height:20px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wf b{font-family:var(--font-head);font-weight:600;font-size:15px}
+.wf span.s{font-size:13px;color:var(--muted);line-height:1.35}
+/* lists */
+.list{display:grid;gap:8px}
+.att{display:flex;gap:12px;align-items:flex-start;width:100%;padding:12px 14px;border-radius:16px;background:var(--surface);transition:transform .2s var(--ease)}
+.att:active{transform:scale(.98)}
+.att::before{content:"";width:9px;height:9px;border-radius:50%;margin-top:7px;flex:none;background:var(--muted)}
+.att.bad::before{background:var(--bad)} .att.warn::before{background:var(--warn)} .att.info::before{background:var(--accent)}
+.att b{display:block;font-weight:600;font-size:15px;line-height:1.35}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;width:100%;padding:14px 16px;border-radius:16px;background:var(--card);box-shadow:var(--sh1);transition:transform .2s var(--ease)}
+.row:active{transform:scale(.98)}
+.row-main{display:grid;gap:2px;min-width:0}
+.row-title{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.row-meta{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:11px;font-weight:700;background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:1px 7px;margin-left:8px;vertical-align:1px}
+.pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap;flex:none;background:var(--surface);color:var(--muted)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.acc{background:var(--accent-soft);color:var(--accent)}
+.empty{padding:18px;text-align:center;color:var(--muted);font-size:14.5px}
+.more{width:100%;margin-top:8px;padding:10px;border-radius:14px;color:var(--accent);font-weight:700;text-align:center;font-size:14.5px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none;margin:0 -2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 14px;border-radius:99px;background:var(--card);box-shadow:var(--sh1);font-weight:600;font-size:14px;transition:all .25s var(--ease)}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-fg)}
+.seg{display:flex;background:var(--surface);border-radius:14px;padding:4px;margin-bottom:12px}
+.seg button{flex:1;text-align:center;padding:8px;border-radius:11px;font-weight:600;font-size:14.5px;color:var(--muted);transition:all .25s var(--ease)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--fg);box-shadow:var(--sh1)}
+.field,.f input,.f select,.f textarea{width:100%;min-height:48px;padding:11px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-size:16px;transition:border-color .2s,box-shadow .2s}
+.field:focus,.f input:focus,.f select:focus,.f textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+textarea.field,.f textarea{min-height:92px;resize:vertical}
+textarea.report{min-height:380px;font-size:14.5px;line-height:1.55}
+#q{margin-bottom:12px}
+.f{display:grid;gap:6px;font-weight:600;font-size:14px}
+.f input,.f select,.f textarea{font-weight:500}
+.chk{display:flex;gap:12px;align-items:center;font-weight:600;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--accent)}
+.banner{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--accent-soft);color:var(--fg);border-radius:16px;padding:12px 14px;margin-bottom:14px;font-size:14px}
+.banner .btn{min-height:38px;padding:0 14px;background:var(--card);flex:none}
+details{border-top:1px solid var(--line);padding:10px 0}
+details:first-of-type{border-top:0}
+summary{font-weight:700;cursor:pointer;min-height:30px;font-size:15px}
+details ul{margin:8px 0 2px;padding-left:20px;display:grid;gap:4px}
+/* checklist rows */
+.check{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.check:first-of-type{border-top:0}
+.check input{width:22px;height:22px;margin-top:1px;accent-color:var(--accent);flex:none}
+.check small{display:block;color:var(--muted);font-size:12.5px}
+.check.done span{color:var(--muted);text-decoration:line-through}
+/* tasks */
+.task{display:flex;gap:12px;align-items:center;width:100%;padding:12px 14px;border-radius:16px;background:var(--card);box-shadow:var(--sh1)}
+.task .dot{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;transition:all .3s var(--ease);background:var(--card)}
+.task .dot svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.4);transition:all .3s var(--ease)}
+.task.done .dot{background:var(--ok);border-color:var(--ok)} .task.done .dot svg{opacity:1;transform:none}
+.task.done .row-title{text-decoration:line-through;color:var(--muted)}
+.task .row-main{flex:1;text-align:left}
+/* drawer */
+#scrim{position:fixed;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .35s var(--ease);z-index:55}
+#scrim.on{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;bottom:0;left:0;width:min(84vw,320px);background:var(--card);z-index:60;transform:translateX(-102%);visibility:hidden;transition:transform .4s var(--ease),visibility 0s .4s;display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));box-shadow:var(--sh2);overflow-y:auto;overscroll-behavior:contain}
+#drawer.on{transform:none;visibility:visible;transition:transform .4s var(--ease),visibility 0s}
+.brand{display:flex;gap:12px;align-items:center;padding:0 6px 14px}
+.logo{width:42px;height:42px;border-radius:14px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-family:var(--font-head);font-weight:700}
+.brand b{font-family:var(--font-head);font-size:16px;display:block;line-height:1.2}
+.brand span{font-size:12.5px;color:var(--muted)}
+.grp{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:14px 10px 6px}
+.nav{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:14px;font-weight:600;font-size:15px;transition:background .2s,transform .2s var(--ease);opacity:0;transform:translateX(-12px)}
+#drawer.on .nav{opacity:1;transform:none;transition:background .2s,opacity .4s var(--ease),transform .4s var(--ease);transition-delay:0s,calc(var(--i,0)*28ms + 80ms),calc(var(--i,0)*28ms + 80ms)}
+.nav:active{transform:scale(.97)}
+.nav svg{width:20px;height:20px;stroke:var(--muted);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nav[aria-current=page]{background:var(--accent-soft);color:var(--accent)}
+.nav[aria-current=page] svg{stroke:var(--accent)}
+.nav .n{margin-left:auto;font-size:12px;font-weight:700;background:var(--surface);color:var(--muted);padding:2px 8px;border-radius:99px}
+.nav .n.hot{background:var(--bad-soft);color:var(--bad)}
+.dfoot{margin-top:auto;padding:16px 6px 0;border-top:1px solid var(--line)}
+.dfoot .seg{margin:8px 0 0}
+/* fab */
+.fab{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:20px;background:var(--accent);color:var(--accent-fg);box-shadow:0 12px 28px -6px rgba(45,91,255,.55);z-index:15;display:grid;place-items:center;transition:transform .3s var(--ease);animation:pop .5s var(--ease) both}
+.fab:active{transform:scale(.9) rotate(90deg)}
+.fab svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+/* sheets and wizard */
+.sheet-bg{position:fixed;inset:0;background:var(--scrim);z-index:70;display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .3s var(--ease)}
+.sheet{width:100%;max-width:640px;max-height:92dvh;overflow-y:auto;background:var(--card);border-radius:26px 26px 0 0;padding:6px max(18px,env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));transform:translateY(100%);transition:transform .45s var(--ease);overscroll-behavior:contain}
+.sheet-bg.on{opacity:1} .sheet-bg.on .sheet{transform:none}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:8px auto 10px}
+.sheet header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sheet header h2{font-size:19px}
+.sheet header .x{padding:8px 12px;border-radius:12px;background:var(--surface);font-weight:600;font-size:14px}
+form{display:grid;gap:14px}
+.drafts{background:var(--accent-soft);border-radius:16px;padding:12px 14px;display:grid;gap:8px}
+.drafts textarea{min-height:140px;font-size:14.5px}
+#wiz{position:fixed;inset:0;z-index:50;background:var(--bg);transform:translateY(100%);visibility:hidden;transition:transform .5s var(--ease),visibility 0s .5s;display:flex;flex-direction:column}
+#wiz.on{transform:none;visibility:visible;transition:transform .5s var(--ease),visibility 0s}
+.wz-top{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}
+.wz-bar{flex:1;height:8px;border-radius:9px;background:var(--surface);overflow:hidden}
+.wz-bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:9px;transition:width .5s var(--ease)}
+.wz-body{flex:1;overflow-y:auto;padding:12px max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left));max-width:640px;width:100%;margin:0 auto}
+.wz-card{animation:rise .5s var(--ease) both}
+.wz-card h2{font-size:24px;line-height:1.25;margin:6px 0 10px}
+.wz-card p{margin:0 0 14px;color:var(--muted)}
+.wz-foot{display:flex;gap:10px;padding:12px max(16px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-width:640px;width:100%;margin:0 auto}
+.wz-foot .btn{flex:1}
+.wz-step{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:11px 18px;border-radius:99px;font-size:14.5px;font-weight:600;z-index:90;max-width:90vw;animation:toast .4s var(--ease) both;box-shadow:var(--sh2)}
+@keyframes toast{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+.wz-foot .btn{white-space:nowrap;padding:0 12px}.wz-foot .btn.primary{flex:1.6}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important;transition-delay:0s!important}}
+</style>
+<div class="wrap">
+  <header class="top">
+    <button class="ib" id="menuBtn" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h16"/></svg></button>
+    <h1 id="pageTitle">Today</h1>
+    <span class="sync" id="sync" role="status"></span>
+  </header>
+  <main id="view"></main>
+</div>
+<div id="fabHost"></div>
+<div id="scrim"></div>
+<aside id="drawer" aria-label="Menu"></aside>
+<div id="wiz" role="dialog" aria-modal="true" aria-label="Guided workflow"></div>
+<div id="layer"></div>
+<script>
+(function(){
+'use strict';
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const parse=s=>{const p=String(s).split('-').map(Number);return new Date(p[0],p[1]-1,p[2]||1)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const diff=(a,b)=>Math.round((parse(a)-parse(b))/86400000);
+const weekStart=s=>{const d=parse(s);d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)};
+const fmtD=s=>s?parse(s).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'';
+const fmtDY=s=>s?parse(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+const monthLabel=m=>m?parse(m+'-01').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'';
+const naira=n=>'\u20a6'+Number(n||0).toLocaleString('en-NG');
+const trunc=(s,n)=>{s=String(s||'').replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n-1)+'\u2026':s};
+const uid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'id'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+/* ---------- state + storage ---------- */
+const LS='ksdesk.v1', LS_THEME='ksdesk.theme';
+const blank=()=>({v:1,updatedAt:0,seeded:false,settings:{start:'',reportDay:5,payDay:5,auto:true,ceo:'Solomon Robinson',me:'Ajigo Fortune Odey'},recs:[],checks:{}});
+let state=blank();
+try{const raw=localStorage.getItem(LS);if(raw){const s=JSON.parse(raw);if(s&&Array.isArray(s.recs))state=Object.assign(blank(),s,{settings:Object.assign(blank().settings,s.settings||{})})}}catch(e){}
+let dbDoc=null,dbReady=false,saveTimer=null,dbTries=0;
+function setSync(t){const el=$('#sync');if(el)el.textContent=t}
+function lsWrite(){try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}}
+function persist(){state.updatedAt=Date.now();lsWrite();setSync('Saving\u2026');clearTimeout(saveTimer);saveTimer=setTimeout(pushDb,700)}
+async function pushDb(){
+  if(!dbDoc||!dbReady){setSync('On this phone');return}
+  try{
+    const json=JSON.stringify(state);
+    if(json.length>900000){setSync('Almost full: export a backup');}
+    await dbDoc.set({json:json,savedAt:new Date().toISOString()});
+    if(json.length<=900000)setSync('Saved');
+  }catch(e){setSync('Phone only')}
+}
+async function initDb(){
+  try{
+    if(!(window.claude&&claude.use))return;
+    const db=await claude.use('db'),user=await claude.use('user');
+    if(!db||!user){setSync('On this phone');return}
+    const id=await user.id();
+    dbDoc=db.doc('data/users/'+id+'/ksdesk');
+    const snap=await dbDoc.get();
+    if(snap.exists){
+      const d=snap.data()||{};let remote=null;
+      try{remote=JSON.parse(d.json)}catch(e){}
+      if(remote&&Array.isArray(remote.recs)){
+        if((state.updatedAt||0)>(remote.updatedAt||0)){dbReady=true;pushDb()}
+        else{state=Object.assign(blank(),remote,{settings:Object.assign(blank().settings,remote.settings||{})});lsWrite();dbReady=true;setSync('Saved');render(false)}
+      }else{dbReady=true}
+    }else if(snap.metadata&&snap.metadata.fromCache){
+      setSync('On this phone');
+      if(dbTries++<3)setTimeout(initDb,15000);
+      return;
+    }else{dbReady=true;if(state.updatedAt)pushDb();else setSync('Saved')}
+  }catch(e){setSync('On this phone')}
+}
+
+/* ---------- record kinds ---------- */
+const MUST_ESC=['Suspected fraud','Data incident','Security incident','Serious contract breach','Material loss'];
+const byKind=k=>state.recs.filter(r=>r.kind===k);
+const staffName=id=>{const s=state.recs.find(r=>r.id===id);return s?s.name:''};
+const isOpen=(k,r)=>KINDS[k].open(r);
+const KINDS={
+  staff:{label:'Staff',one:'Staff member',fields:[
+    {k:'name',l:'Name',t:'text',req:1},{k:'role',l:'Role or department',t:'text'},
+    {k:'status',l:'Status',t:'select',o:['Active','On leave','Left'],d:'Active'},{k:'notes',l:'Notes',t:'area'}],
+    title:r=>r.name,
+    meta:r=>{const n=byKind('obs').filter(o=>o.staffId===r.id&&o.status==='Open').length;return (r.role||'No role set')+(n?' \u00b7 '+n+' open note'+(n>1?'s':''):'')},
+    pill:r=>({t:r.status,tone:r.status==='Active'?'ok':'mute'}),open:r=>r.status==='Active',sort:r=>r.name||''},
+  obs:{label:'Staff notes',one:'Staff note',fields:[
+    {k:'staffId',l:'Staff member',t:'ref',of:'staff'},{k:'date',l:'Date',t:'date',d:'today'},
+    {k:'type',l:'What kind',t:'select',o:['Attendance','Productivity','Misconduct','Waste','Incomplete work','Good work'],d:'Productivity'},
+    {k:'note',l:'What I saw',t:'area',req:1},{k:'action',l:'Corrective action I recommend',t:'area'},
+    {k:'status',l:'Status',t:'select',o:['Open','Resolved'],d:'Open'}],
+    title:r=>(staffName(r.staffId)||'Whole team')+': '+r.type,
+    meta:r=>fmtD(r.date)+' \u00b7 '+trunc(r.note,70),
+    pill:r=>r.status==='Resolved'?{t:'Resolved',tone:'ok'}:{t:'Open',tone:r.type==='Misconduct'?'bad':(r.type==='Good work'?'ok':'warn')},
+    open:r=>r.status==='Open',sort:r=>r.date||'',desc:1},
+  contract:{label:'Contracts',one:'Contract',fields:[
+    {k:'name',l:'Contract name',t:'text',req:1},{k:'party',l:'Other party',t:'text'},
+    {k:'ctype',l:'Type',t:'select',o:['Partnership','Contractor','Supplier','Service provider','Investor','Other'],d:'Contractor'},
+    {k:'value',l:'Value (\u20a6)',t:'num'},{k:'start',l:'Start date',t:'date'},{k:'renewal',l:'Renewal date',t:'date'},{k:'notice',l:'Notice date',t:'date'},
+    {k:'milestone',l:'Next milestone or obligation',t:'text'},{k:'due',l:'Due date',t:'date'},{k:'owner',l:'Who is responsible',t:'text'},
+    {k:'evidence',l:'Evidence of completion',t:'select',o:['Not yet','Received','Verified'],d:'Not yet'},
+    {k:'status',l:'Status',t:'select',o:['Active','At risk','Breached','Completed','Ended'],d:'Active'},{k:'notes',l:'Notes',t:'area'}],
+    title:r=>r.name,
+    meta:r=>(r.party||'No party')+(r.milestone?' \u00b7 next: '+trunc(r.milestone,40)+(r.due?' ('+fmtD(r.due)+')':''):''),
+    pill:r=>({t:r.status,tone:({'Active':'ok','At risk':'warn','Breached':'bad'})[r.status]||'mute'}),
+    open:r=>r.status!=='Completed'&&r.status!=='Ended',sort:r=>r.due||'9999'},
+  tech:{label:'Website and app',one:'Website or app item',fields:[
+    {k:'title',l:'What it is',t:'text',req:1},
+    {k:'ttype',l:'Type',t:'select',o:['Milestone','Defect','Corrective action'],d:'Milestone'},
+    {k:'area',l:'Area',t:'select',o:['AI prediction engine','Football data','Payments','App features','Website','Hosting and security','Other'],d:'Website'},
+    {k:'due',l:'Due date',t:'date'},{k:'owner',l:'Who is doing it',t:'text'},
+    {k:'status',l:'Status',t:'select',o:['Open','In progress','Done'],d:'Open'},
+    {k:'ceo',l:'CEO approval',t:'select',o:['Not needed','Waiting','Approved in writing'],d:'Not needed'},{k:'notes',l:'Notes',t:'area'}],
+    title:r=>r.title,
+    meta:r=>r.ttype+' \u00b7 '+r.area+(r.due?' \u00b7 due '+fmtD(r.due):''),
+    pill:r=>r.status==='Done'?{t:'Done',tone:'ok'}:(r.due&&r.due<today()?{t:'Overdue',tone:'bad'}:{t:r.status,tone:r.status==='In progress'?'acc':'warn'}),
+    open:r=>r.status!=='Done',sort:r=>r.due||'9999'},
+  money:{label:'Money',one:'Money item',fields:[
+    {k:'mtype',l:'Type',t:'select',o:['Expense','Invoice','Outstanding revenue','Irregularity'],d:'Expense'},
+    {k:'what',l:'Description',t:'text',req:1},{k:'amount',l:'Amount (\u20a6)',t:'num'},{k:'date',l:'Date or due date',t:'date',d:'today'},
+    {k:'approval',l:'Written approval',t:'select',o:['Not needed','Waiting','Approved in writing'],d:'Waiting'},
+    {k:'receipt',l:'Receipt received',t:'check'},
+    {k:'status',l:'Status',t:'select',o:['Open','Settled','Disputed'],d:'Open'},{k:'notes',l:'Notes',t:'area'}],
+    title:r=>r.mtype+': '+r.what,
+    meta:r=>naira(r.amount)+' \u00b7 '+fmtD(r.date),
+    pill:r=>r.status==='Settled'?{t:'Settled',tone:'ok'}:(r.mtype==='Irregularity'?{t:'Irregular',tone:'bad'}:(r.status==='Disputed'?{t:'Disputed',tone:'bad'}:{t:'Open',tone:'warn'})),
+    open:r=>r.status!=='Settled',sort:r=>r.date||'',desc:1},
+  issue:{label:'Issues',one:'Issue',fields:[
+    {k:'itype',l:'Kind of issue',t:'select',o:['Suspected fraud','Data incident','Security incident','Serious contract breach','Material loss','Misconduct','Conflict of interest','Other'],d:'Other'},
+    {k:'sev',l:'How serious',t:'select',o:['Low','Medium','High'],d:'Medium'},
+    {k:'what',l:'What happened',t:'area',req:1},{k:'found',l:'Date found',t:'date',d:'today'},
+    {k:'escalated',l:'Told the CEO?',t:'select',o:['Not yet','Yes'],d:'Not yet'},{k:'escDate',l:'Date I told him',t:'date'},
+    {k:'evidence',l:'Evidence (no passwords)',t:'area'},{k:'status',l:'Status',t:'select',o:['Open','Resolved'],d:'Open'}],
+    title:r=>r.itype,
+    meta:r=>r.sev+' \u00b7 found '+fmtD(r.found)+' \u00b7 '+trunc(r.what,55),
+    pill:r=>r.status==='Resolved'?{t:'Resolved',tone:'ok'}:((MUST_ESC.includes(r.itype)&&r.escalated!=='Yes')?{t:'Tell CEO',tone:'bad'}:{t:'Open',tone:'warn'}),
+    open:r=>r.status==='Open',sort:r=>r.found||'',desc:1},
+  approval:{label:'Approvals',one:'Recommendation',fields:[
+    {k:'rec',l:'What I recommend',t:'text',req:1},
+    {k:'area',l:'Area',t:'select',o:['Staff','Contract','Website and app','Money','Legal and compliance','Other'],d:'Other'},
+    {k:'date',l:'Date I recommended it',t:'date',d:'today'},
+    {k:'status',l:'Status',t:'select',o:['Waiting','Approved in writing','Declined','Withdrawn'],d:'Waiting'},
+    {k:'proof',l:'Where the written approval is',t:'text'},{k:'notes',l:'Notes',t:'area'}],
+    title:r=>r.rec,
+    meta:r=>r.area+' \u00b7 '+fmtD(r.date),
+    pill:r=>{if(r.status==='Waiting'){const n=diff(today(),r.date);return {t:'Waiting '+n+'d',tone:n>5?'warn':'acc'}}return {t:r.status,tone:r.status==='Approved in writing'?'ok':'mute'}},
+    open:r=>r.status==='Waiting',sort:r=>r.date||'',desc:1},
+  target:{label:'Targets',one:'Monthly target',fields:[
+    {k:'month',l:'Month',t:'month',d:'month'},{k:'target',l:'Target',t:'text',req:1},{k:'measure',l:'How it is measured',t:'text'},
+    {k:'bonus',l:'My bonus share (\u20a6)',t:'num'},{k:'written',l:'Agreed in writing',t:'check'},
+    {k:'status',l:'Status',t:'select',o:['Not started','On track','Hit','Missed'],d:'Not started'},{k:'evidence',l:'Evidence',t:'area'}],
+    title:r=>r.target,
+    meta:r=>monthLabel(r.month)+(r.bonus?' \u00b7 bonus '+naira(r.bonus):'')+(r.written?'':' \u00b7 not in writing yet'),
+    pill:r=>({t:r.status,tone:({'Hit':'ok','On track':'acc','Missed':'bad'})[r.status]||'mute'}),
+    open:r=>r.status==='Not started'||r.status==='On track',sort:r=>r.month||'',desc:1}
+};
+const REC_ORDER=['staff','obs','contract','tech','money','issue','approval'];
+
+const WEEKLY=[
+  {id:'w1',t:'Check staff attendance and productivity, and log what I saw',s:'Section 3'},
+  {id:'w2',t:'Update the contract register: obligations, milestones, payments and notice dates',s:'Section 4'},
+  {id:'w3',t:'Follow up open contract obligations and get evidence of completion',s:'Section 4'},
+  {id:'w4',t:'Review website and app milestones, defects and corrective actions',s:'Section 6'},
+  {id:'w5',t:'Review authorised spending, invoices and unpaid revenue; flag anything irregular',s:'Section 9'},
+  {id:'w6',t:'Chase open corrective actions until they are resolved',s:'Section 3'},
+  {id:'w7',t:'Coordinate with Ekpo on legal remedies and compliance',s:'Sections 4 and 5'},
+  {id:'w8',t:'Send the weekly staff, operations, contract and website reports',s:'Section 10'},
+  {id:'w9',t:'Weekly review with the Company',s:'Section 2'}
+];
+const MONTHLY=[
+  {id:'m1',t:'Targets and my bonus share for this month are agreed in writing',s:'Sections 7 and 8'},
+  {id:'m2',t:'Payment date confirmed; expenses have written approval and receipts',s:'Section 7'},
+  {id:'m3',t:'Send the monthly performance report with evidence',s:'Section 10'},
+  {id:'m4',t:'Monthly review with the Company',s:'Section 2'},
+  {id:'m5',t:'Copy a backup of this app',s:'Plan and targets'}
+];
+
+/* ---------- ui state ---------- */
+let ui={page:'today',filter:'open',q:'',rep:'weekly',repMonth:today().slice(0,7),repText:'',wz:null};
+
+/* ---------- attention engine ---------- */
+function attention0(){
+  const t=today(),out=[];
+  const add=(tone,text,sub,kind,id)=>out.push({tone,text,sub,kind,id});
+  byKind('issue').filter(r=>r.status==='Open').forEach(r=>{
+    if(MUST_ESC.includes(r.itype)&&r.escalated!=='Yes')add('bad','Tell the CEO now: '+r.itype,trunc(r.what,70),'issue',r.id);
+    else if(diff(t,r.found)>7)add('warn','Issue open '+diff(t,r.found)+' days: '+r.itype,trunc(r.what,70),'issue',r.id);
+  });
+  byKind('contract').filter(r=>isOpen('contract',r)).forEach(r=>{
+    if(r.status==='Breached')add('bad','Contract breached: '+r.name,'Escalate to the CEO and coordinate with Ekpo on remedies','contract',r.id);
+    if(r.due){const d=diff(r.due,t);
+      if(d<0)add('bad','Overdue: '+(r.milestone||'milestone')+' ('+r.name+')','Was due '+fmtD(r.due)+'. Escalate delays immediately.','contract',r.id);
+      else if(d<=7)add('warn','Due in '+d+' day'+(d===1?'':'s')+': '+(r.milestone||'milestone')+' ('+r.name+')',fmtD(r.due),'contract',r.id)}
+    if(r.notice){const d=diff(r.notice,t);if(d>=0&&d<=14)add('warn','Notice date in '+d+' days: '+r.name,fmtD(r.notice),'contract',r.id)}
+    if(r.renewal){const d=diff(r.renewal,t);if(d>=0&&d<=30)add('info','Renewal in '+d+' days: '+r.name,fmtD(r.renewal),'contract',r.id)}
+  });
+  byKind('tech').filter(r=>r.status!=='Done').forEach(r=>{
+    if(r.due){const d=diff(r.due,t);
+      if(d<0)add('bad','Overdue: '+r.title,r.area+' \u00b7 was due '+fmtD(r.due),'tech',r.id);
+      else if(d<=3)add('warn','Due in '+d+' day'+(d===1?'':'s')+': '+r.title,r.area,'tech',r.id)}
+    if(r.ceo==='Waiting')add('info','Waiting for CEO approval: '+r.title,r.area,'tech',r.id);
+  });
+  byKind('money').filter(r=>r.status!=='Settled').forEach(r=>{
+    if(r.mtype==='Irregularity')add('bad','Irregularity open: '+r.what,naira(r.amount),'money',r.id);
+    if(r.mtype==='Invoice'&&r.date){const d=diff(r.date,t);
+      if(d<0)add('bad','Invoice overdue: '+r.what,naira(r.amount)+' \u00b7 was due '+fmtD(r.date),'money',r.id);
+      else if(d<=7)add('warn','Invoice due in '+d+' days: '+r.what,naira(r.amount),'money',r.id)}
+    if(r.mtype==='Expense'){
+      if(r.approval!=='Approved in writing'&&r.approval!=='Not needed')add('warn','Expense without written approval: '+r.what,naira(r.amount),'money',r.id);
+      if(!r.receipt)add('info','Expense missing a receipt: '+r.what,naira(r.amount),'money',r.id)}
+  });
+  byKind('approval').filter(r=>r.status==='Waiting'&&diff(t,r.date)>5).forEach(r=>add('warn','Still waiting for written approval ('+diff(t,r.date)+' days): '+trunc(r.rec,50),r.area,'approval',r.id));
+  byKind('obs').filter(r=>r.status==='Open'&&(r.type==='Misconduct'||diff(t,r.date)>7)).forEach(r=>add(r.type==='Misconduct'?'bad':'warn',(staffName(r.staffId)||'Team')+': '+r.type+' still open',trunc(r.note,70),'obs',r.id));
+  const m=t.slice(0,7),tg=byKind('target').filter(r=>r.month===m);
+  if(state.settings.start&&!tg.length)add('warn','No target set for '+monthLabel(m),'Agree this month\u2019s targets and bonus share in writing','target');
+  tg.filter(r=>!r.written&&r.status!=='Hit'&&r.status!=='Missed').forEach(r=>add('info','Target not agreed in writing: '+trunc(r.target,50),'Get it in writing before the month runs','target',r.id));
+  if(!state.settings.start)add('info','Set your contract start date','Go to Plan to turn on the 90-day count','plan');
+  const w=weekStart(t),dow=new Date().getDay(),rd=+state.settings.reportDay;
+  if(!state.checks[w+'|w8']&&(((dow+6)%7)>=((rd+6)%7)))add('warn','Weekly report not sent yet','Due '+DAYS[rd],'reports');
+  const rank={bad:0,warn:1,info:2};
+  return out.sort((a,b)=>rank[a.tone]-rank[b.tone]);
+}
+
+
+function banner(){
+  if(!state.recs.some(r=>r.example))return '';
+  return '<div class="banner"><span>These are example entries so you can see how it works.</span><button class="btn" data-act="clear-examples">Clear examples</button></div>';
+}
+
+function chkHTML(key,c){
+  const on=!!state.checks[key+'|'+c.id];
+  return '<label class="check'+(on?' done':'')+'"><input type="checkbox" data-act="chk" data-key="'+esc(key+'|'+c.id)+'"'+(on?' checked':'')+'><span>'+esc(c.t)+'<small>'+esc(c.s)+'</small></span></label>';
+}
+
+function rowHTML(kind,r){
+  const K=KINDS[kind],p=K.pill(r);
+  return '<button class="row" data-act="edit" data-kind="'+kind+'" data-id="'+r.id+'"><span class="row-main"><span class="row-title">'+esc(K.title(r))+(r.example?'<span class="tag">Example</span>':'')+'</span><span class="row-meta">'+esc(K.meta(r))+'</span></span><span class="pill '+p.tone+'">'+esc(p.t)+'</span></button>';
+}
+function vReports(){
+  return banner()+'<div class="seg" role="group" aria-label="Report type"><button data-act="rep" data-r="weekly" aria-pressed="'+(ui.rep==='weekly')+'">Weekly</button><button data-act="rep" data-r="monthly" aria-pressed="'+(ui.rep==='monthly')+'">Monthly</button></div>'+
+    '<section class="card"><h2>'+(ui.rep==='weekly'?'Weekly report':'Monthly performance report')+'</h2>'+
+    '<p class="small muted" style="margin:0 0 10px">'+(ui.rep==='weekly'?'Built from the last 7 days of your records. ':'Built from the month you pick. ')+'Change anything below before you send it.</p>'+
+    (ui.rep==='monthly'?'<label class="f" style="margin-bottom:10px">Month<input type="month" id="repMonth" value="'+esc(ui.repMonth)+'"></label>':'')+
+    '<textarea class="field report" id="repText" aria-label="Report text">'+esc(ui.repText)+'</textarea>'+
+    '<div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="copy-report">Copy report</button><button class="btn" data-act="rebuild">Rebuild</button></div>'+
+    '<p class="small muted" style="margin-bottom:0">Rebuild replaces your edits with a fresh report from the records.</p></section>';
+}
+function vPlan(){
+  const s=state.settings,tg=byKind('target').slice().sort((a,b)=>String(b.month).localeCompare(String(a.month)));
+  const dates=s.start?'<p class="small muted" style="margin:8px 0 0">Term ends '+fmtDY(addDays(s.start,89))+'. Suggested: ask about renewal by '+fmtDY(addDays(s.start,75))+', so there is time to get it in writing.</p>':'';
+  return banner()+
+  '<section class="card"><h2>Contract dates</h2><div style="display:grid;gap:10px">'+
+    '<label class="f">Contract start date<input type="date" id="s-start" value="'+esc(s.start)+'"></label>'+dates+
+    '<label class="f">Weekly report day<select id="s-reportDay">'+[1,2,3,4,5,6,0].map(d=>'<option value="'+d+'"'+(+s.reportDay===d?' selected':'')+'>'+DAYS[d]+'</option>').join('')+'</select></label>'+
+    '<label class="f">Pay day of the month<input type="number" id="s-payDay" min="1" max="31" inputmode="numeric" value="'+esc(s.payDay)+'"></label>'+
+  '</div></section>'+
+  '<section class="card"><h2>Monthly targets and bonus</h2><p class="small muted" style="margin-top:0">The Company agrees targets and each person\u2019s bonus share in writing before each month. Log them here, and the proof that you hit them.</p>'+
+    '<div class="list">'+(tg.length?tg.map(r=>rowHTML('target',r)).join(''):'<div class="empty">No targets yet.</div>')+'</div>'+
+    '<button class="btn block" style="margin-top:10px" data-act="new" data-kind="target">+ Add target</button></section>'+
+  '<section class="card"><h2>Rules I work by</h2><ul style="margin:0;padding-left:20px;display:grid;gap:6px">'+
+    ['I recommend. I do not approve. A recommendation is not an approval, so I log it under Approvals until the CEO approves in writing.',
+     'I cannot sign, bind the Company, approve spending, move funds, hire, dismiss, suspend, change pay, appoint vendors or approve technical milestones.',
+     'I never vary, waive, accept or settle a contract obligation without written approval.',
+     'I never ask for or keep bank logins, PINs, OTPs, recovery codes or admin passwords. I do not type passwords or customer details into this app.',
+     'I do not do reserved legal work unless I am duly qualified and authorised. Ekpo handles legal and compliance.',
+     'Fraud, data incidents, serious breaches and material losses go to the CEO immediately.',
+     'I tell the Company about any conflict of interest straight away. No commissions, kickbacks or gifts from the Company\u2019s counterparties.',
+     'Everything about the business stays confidential, also after the contract ends.'].map(x=>'<li class="small">'+esc(x)+'</li>').join('')+'</ul></section>'+
+  '<section class="card"><h2>My duties, by section</h2>'+
+    DUTIES.map(d=>'<details><summary>'+esc(d[0])+'</summary><ul>'+d[1].map(x=>'<li class="small">'+esc(x)+'</li>').join('')+'</ul></details>').join('')+'</section>'+
+  '<section class="card"><h2>Backup</h2><p class="small muted" style="margin-top:0">Your records save on this phone and, when you are signed in, with your Claude account. Copy a backup every month and keep it somewhere safe, such as Notes.</p>'+
+    '<div class="btn-row"><button class="btn primary" data-act="copy-backup">Copy backup</button><button class="btn" data-act="show-restore">Restore from backup</button></div>'+
+    '<div id="restore" hidden style="margin-top:10px;display:grid;gap:8px"><textarea class="field" id="restoreText" placeholder="Paste your backup here" aria-label="Paste backup"></textarea><button class="btn danger" data-act="restore">Replace everything with this backup</button></div></section>';
+}
+const DUTIES=[
+  ['Section 2: Term and reviews',['90-day term from the start date, with weekly and monthly reviews.','Renewal needs the Company\u2019s written approval. There is no automatic renewal.']],
+  ['Section 3: Operations and administration',['Supervise daily operations, staff attendance and productivity.','Keep departmental reports and records; track assigned deadlines.','Watch approved spending, business development, cost efficiency and compliance.','Identify risks, misconduct, waste and incomplete work; recommend corrective action; track it to resolution.']],
+  ['Section 4: Contract monitoring',['Keep a complete, current register of all Company contracts.','After signing: record obligations, milestones, payments, renewal and notice dates, deliverables and who is responsible.','Get evidence of completion and follow up until obligations are met.','Escalate delays, defects, losses and breaches immediately.','Send a weekly contract status report; coordinate with Ekpo on legal remedies.']],
+  ['Section 6: Website and mobile app',['Track development scope, milestones, delivery dates, defects and corrective actions.','Cover the AI prediction engine, football data, payments and agreed features.','Protect the Company\u2019s rights to its digital assets.','Do not certify technical work outside my competence. Final acceptance and release of funds stay with the CEO.']],
+  ['Section 8: Performance',['Assessed against assignments, deadlines, quality, reporting and measurable results.','Written monthly targets and bonus shares are agreed before each month.','Defective in-scope work is corrected at no extra fee.']],
+  ['Section 9: Financial oversight',['Monitor authorised spending, invoices, unpaid revenue and contract commitments.','Report irregularities promptly.']],
+  ['Section 10: Reporting and escalation',['Weekly staff, operational, contract and website reports.','Monthly performance report: evidence, outstanding issues, risks, financial observations, corrective recommendations.','Escalate suspected fraud, data incidents, serious breaches and material losses to the CEO immediately.','Reports must be accurate and verifiable.']]
+];
+
+/* ---------- reports ---------- */
+function lines(a,empty){return a.length?a.join('\n'):empty}
+function buildReport(){
+  const t=today();let text;
+  if(ui.rep==='weekly'){
+    const end=t,start=addDays(t,-6),nxt=addDays(t,7);
+    const inR=d=>d&&d>=start&&d<=end;
+    const obs=byKind('obs').filter(r=>inR(r.date));
+    const olderOpen=byKind('obs').filter(r=>r.status==='Open'&&r.date<start).length;
+    const staffN=byKind('staff').filter(r=>r.status==='Active').length;
+    const contracts=byKind('contract').filter(r=>isOpen('contract',r));
+    const soon=[];contracts.forEach(r=>{[['renewal','Renewal'],['notice','Notice date']].forEach(p=>{if(r[p[0]]&&r[p[0]]>=t&&r[p[0]]<=addDays(t,30))soon.push('- '+p[1]+': '+r.name+' ('+fmtD(r[p[0]])+')')})});
+    const tech=byKind('tech');
+    const techOpen=tech.filter(r=>r.status!=='Done'),techDone=tech.filter(r=>r.status==='Done'&&r.updated&&inR(r.updated.slice(0,10)));
+    const money=byKind('money');
+    const exp=money.filter(r=>r.mtype==='Expense'&&inR(r.date));
+    const inv=money.filter(r=>r.mtype==='Invoice'&&r.status!=='Settled'&&r.date<=addDays(t,14));
+    const outRev=money.filter(r=>r.mtype==='Outstanding revenue'&&r.status!=='Settled');
+    const irr=money.filter(r=>r.mtype==='Irregularity'&&r.status!=='Settled');
+    const noApp=money.filter(r=>r.mtype==='Expense'&&r.status!=='Settled'&&r.approval!=='Approved in writing'&&r.approval!=='Not needed');
+    const noRec=money.filter(r=>r.mtype==='Expense'&&!r.receipt);
+    const issuesNew=byKind('issue').filter(r=>inR(r.found)),issuesOpen=byKind('issue').filter(r=>r.status==='Open');
+    const waiting=byKind('approval').filter(r=>r.status==='Waiting');
+    const nextDue=[];
+    contracts.forEach(r=>{if(r.due&&r.due>=t&&r.due<=nxt)nextDue.push('- '+(r.milestone||'Milestone')+' ('+r.name+') by '+fmtD(r.due))});
+    techOpen.forEach(r=>{if(r.due&&r.due>=t&&r.due<=nxt)nextDue.push('- '+r.title+' by '+fmtD(r.due))});
+    inv.forEach(r=>{if(r.date>=t&&r.date<=nxt)nextDue.push('- Invoice due: '+r.what+' '+naira(r.amount)+' by '+fmtD(r.date))});
+    text=[
+      'WEEKLY REPORT',
+      fmtDY(start)+' to '+fmtDY(end),
+      'From: '+state.settings.me+', Operations Consultant',
+      'To: '+state.settings.ceo,
+      '~',
+      '1. STAFF AND OPERATIONS',
+      'Active staff: '+staffN,
+      lines(obs.map(r=>'- '+fmtD(r.date)+', '+(staffName(r.staffId)||'Team')+', '+r.type+': '+trunc(r.note,160)+(r.action?' Action recommended: '+trunc(r.action,120):'')+' ['+r.status+']'),'No staff notes this week.'),
+      olderOpen?'Still open from before: '+olderOpen:'',
+      '~',
+      '2. CONTRACTS',
+      lines(contracts.map(r=>'- '+r.name+(r.party?' ('+r.party+')':'')+': '+r.status+'. Next: '+(r.milestone||'none set')+(r.due?', due '+fmtD(r.due):'')+'. Evidence: '+(r.evidence||'Not yet')+'.'),'No running contracts in the register.'),
+      soon.length?'Dates in the next 30 days:\n'+soon.join('\n'):'',
+      '~',
+      '3. WEBSITE AND APP',
+      lines(techOpen.map(r=>'- '+r.title+' ('+r.area+', '+r.ttype+'): '+r.status+(r.due?', due '+fmtD(r.due):'')+(r.ceo==='Waiting'?', waiting for CEO approval':'')),'No open items.'),
+      techDone.length?'Finished this week:\n'+techDone.map(r=>'- '+r.title).join('\n'):'',
+      '~',
+      '4. MONEY',
+      exp.length?'Expenses this week:\n'+exp.map(r=>'- '+r.what+', '+naira(r.amount)+' (approval: '+r.approval+', receipt: '+(r.receipt?'yes':'no')+')').join('\n'):'No expenses logged this week.',
+      inv.length?'Invoices due in the next 14 days:\n'+inv.map(r=>'- '+r.what+', '+naira(r.amount)+', '+fmtD(r.date)).join('\n'):'',
+      outRev.length?'Unpaid revenue: '+naira(outRev.reduce((a,r)=>a+Number(r.amount||0),0))+' ('+outRev.length+' item'+(outRev.length>1?'s':'')+')':'',
+      noApp.length?'Expenses without written approval: '+noApp.length:'',
+      noRec.length?'Expenses without a receipt: '+noRec.length:'',
+      irr.length?'Irregularities:\n'+irr.map(r=>'- '+r.what+', '+naira(r.amount)).join('\n'):'No irregularities found this week.',
+      '~',
+      '5. ISSUES AND ESCALATIONS',
+      lines(issuesNew.map(r=>'- '+r.itype+' ('+r.sev+'), found '+fmtD(r.found)+': '+trunc(r.what,140).replace(/\.+$/,'')+'. CEO told: '+r.escalated+(r.escDate?' on '+fmtD(r.escDate):'')+'.'),'No new issues this week.'),
+      issuesOpen.length?'Open issues in total: '+issuesOpen.length:'',
+      '~',
+      '6. WAITING FOR YOUR WRITTEN APPROVAL',
+      lines(waiting.map(r=>'- '+r.rec+' (recommended '+fmtD(r.date)+')'),'Nothing waiting.'),
+      '~',
+      '7. NEXT WEEK',
+      lines(nextDue,'No deadlines logged for next week.')
+    ].filter(l=>l!=='').map(l=>l==='~'?'':l).join('\n').replace(/\n{3,}/g,'\n\n');
+  }else{
+    const m=ui.repMonth||t.slice(0,7),first=m+'-01',last=ymd(new Date(parse(first).getFullYear(),parse(first).getMonth()+1,0));
+    const inM=d=>d&&d>=first&&d<=last;
+    const tg=byKind('target').filter(r=>r.month===m);
+    const obs=byKind('obs').filter(r=>inM(r.date)),obsRes=obs.filter(r=>r.status==='Resolved').length;
+    const issues=byKind('issue'),iNew=issues.filter(r=>inM(r.found)),iOpen=issues.filter(r=>r.status==='Open');
+    const contracts=byKind('contract'),cRisk=contracts.filter(r=>r.status==='At risk'||r.status==='Breached');
+    const tech=byKind('tech'),tOver=tech.filter(r=>r.status!=='Done'&&r.due&&r.due<t),tDone=tech.filter(r=>r.status==='Done'&&r.updated&&inM(r.updated.slice(0,10)));
+    const money=byKind('money'),irr=money.filter(r=>r.mtype==='Irregularity'&&r.status!=='Settled');
+    const exp=money.filter(r=>r.mtype==='Expense'&&inM(r.date)),expTotal=exp.reduce((a,r)=>a+Number(r.amount||0),0);
+    const outRev=money.filter(r=>r.mtype==='Outstanding revenue'&&r.status!=='Settled');
+    const noApp=exp.filter(r=>r.approval!=='Approved in writing'&&r.approval!=='Not needed'),noRec=exp.filter(r=>!r.receipt);
+    const recs=byKind('approval').filter(r=>r.status==='Waiting'),openObs=byKind('obs').filter(r=>r.status==='Open'&&r.action);
+    text=[
+      'MONTHLY PERFORMANCE REPORT',
+      monthLabel(m),
+      'From: '+state.settings.me+', Operations Consultant',
+      'To: '+state.settings.ceo,
+      '~',
+      '1. TARGETS',
+      lines(tg.map(r=>'- '+r.target+(r.measure?' (measure: '+r.measure+')':'')+': '+r.status+(r.evidence?'. Evidence: '+trunc(r.evidence,160):'. Evidence: to be added.')),'No targets were logged for this month.'),
+      '~',
+      '2. WORK DONE',
+      '- Staff notes logged: '+obs.length+' ('+obsRes+' resolved)',
+      '- Issues found: '+iNew.length,
+      '- Website and app items finished: '+tDone.length,
+      '- Contracts in the register: '+contracts.filter(r=>isOpen('contract',r)).length,
+      '~',
+      '3. OUTSTANDING ISSUES',
+      lines(iOpen.map(r=>'- '+r.itype+' ('+r.sev+'), found '+fmtD(r.found)+': '+trunc(r.what,140).replace(/\.+$/,'')+'. CEO told: '+r.escalated),'No open issues.'),
+      '~',
+      '4. RISKS',
+      cRisk.length?cRisk.map(r=>'- Contract '+r.name+' is '+r.status.toLowerCase()).join('\n'):'',
+      tOver.length?tOver.map(r=>'- Overdue: '+r.title+' ('+r.area+')').join('\n'):'',
+      iOpen.filter(r=>r.sev==='High').map(r=>'- High-risk issue: '+r.itype).join('\n'),
+      (!cRisk.length&&!tOver.length&&!iOpen.some(r=>r.sev==='High'))?'No major risks to report.':'',
+      '~',
+      '5. FINANCIAL OBSERVATIONS',
+      '- Expenses logged this month: '+exp.length+', total '+naira(expTotal),
+      noApp.length?'- Expenses without written approval: '+noApp.length:'',
+      noRec.length?'- Expenses without a receipt: '+noRec.length:'',
+      outRev.length?'- Unpaid revenue: '+naira(outRev.reduce((a,r)=>a+Number(r.amount||0),0))+' across '+outRev.length+' item'+(outRev.length>1?'s':''):'',
+      irr.length?irr.map(r=>'- Irregularity: '+r.what+', '+naira(r.amount)).join('\n'):'- No irregularities found.',
+      '~',
+      '6. CORRECTIVE RECOMMENDATIONS',
+      lines(recs.map(r=>'- '+r.rec+' ('+r.area+', waiting for approval since '+fmtD(r.date)+')').concat(openObs.map(r=>'- '+(staffName(r.staffId)||'Team')+': '+trunc(r.action,140))),'No recommendations at this time.')
+    ].filter(l=>l!=='').map(l=>l==='~'?'':l).join('\n').replace(/\n{3,}/g,'\n\n');
+  }
+  ui.repText=text.replace(/\n+$/,'');
+  const ta=document.getElementById('repText');if(ta)ta.value=ui.repText;
+}
+
+/* ---------- examples ---------- */
+function seed(){
+  const t=today(),A=n=>addDays(t,n),mk=(kind,o)=>state.recs.push(Object.assign({id:uid(),kind:kind,example:true,created:new Date().toISOString(),updated:new Date().toISOString()},o));
+  mk('staff',{name:'Staff member A',role:'Customer support',status:'Active',notes:''});
+  mk('staff',{name:'Staff member B',role:'Content and tips',status:'Active',notes:''});
+  const a=state.recs[state.recs.length-2].id;
+  mk('obs',{staffId:a,date:A(-2),type:'Attendance',note:'Came in two hours late on Tuesday and Wednesday. No message sent.',action:'Written reminder about resumption time and how to report lateness.',status:'Open'});
+  mk('contract',{name:'Website development',party:'Web developer',ctype:'Contractor',value:600000,start:A(-40),renewal:'',notice:'',milestone:'Payment page finished',due:A(4),owner:'Developer',evidence:'Not yet',status:'Active',notes:''});
+  mk('tech',{title:'Payment page fails on some phones',ttype:'Defect',area:'Payments',due:A(-1),owner:'Developer',status:'In progress',ceo:'Not needed',notes:''});
+  mk('money',{mtype:'Expense',what:'Data subscription for the team',amount:25000,date:A(-3),approval:'Waiting',receipt:false,status:'Open',notes:''});
+  mk('issue',{itype:'Data incident',sev:'High',what:'Staff phone with customer list was lost.',found:A(-1),escalated:'Not yet',escDate:'',evidence:'',status:'Open'});
+  mk('approval',{rec:'Move customer records to a password-protected sheet',area:'Legal and compliance',date:A(-7),status:'Waiting',proof:'',notes:''});
+  state.seeded=true;lsWrite();
+}
+
+function copyText(text,msg){
+  const done=()=>toast(msg);
+  const fallback=()=>{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}ta.remove();if(ok)done();else toast('Press and hold the text, then tap Copy')};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,fallback);else fallback();
+}
+
+/* ================= v2: icons, pages, task kind ================= */
+const IC={
+ today:'<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',
+ flow:'<path d="M5 4h6v5H5zM13 15h6v5h-6zM8 9v3a3 3 0 003 3h2"/>',
+ task:'<path d="M9 11l3 3 8-8M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9"/>',
+ staff:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.6a3.5 3.5 0 010 6.8M21.5 20a6 6 0 00-4-5.6"/>',
+ obs:'<path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v10a2 2 0 01-2 2H9l-5 4z"/>',
+ contract:'<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8zM14 3v5h5M9 13h6M9 17h4"/>',
+ tech:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+ money:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/>',
+ issue:'<path d="M12 3l10 17H2zM12 10v4M12 17.5v.01"/>',
+ approval:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+ reports:'<path d="M5 20V10M12 20V4M19 20v-7"/>',
+ plan:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ tick:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+ cal:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3"/>'
+};
+const ic=n=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(IC[n]||'')+'</svg>';
+const PAGES=[
+ {g:'Work',id:'today',l:'Today',i:'today'},{g:'Work',id:'flow',l:'Workflows',i:'flow'},{g:'Work',id:'task',l:'Tasks',i:'task'},
+ {g:'Records',id:'staff',l:'Staff',i:'staff'},{g:'Records',id:'obs',l:'Staff notes',i:'obs'},{g:'Records',id:'contract',l:'Contracts',i:'contract'},
+ {g:'Records',id:'tech',l:'Website and app',i:'tech'},{g:'Records',id:'money',l:'Money',i:'money'},{g:'Records',id:'issue',l:'Issues',i:'issue'},{g:'Records',id:'approval',l:'Approvals',i:'approval'},
+ {g:'Plan',id:'reports',l:'Reports',i:'reports'},{g:'Plan',id:'plan',l:'Plan and targets',i:'plan'}
+];
+const pageOf=id=>PAGES.find(p=>p.id===id)||PAGES[0];
+const AREAS=['Staff','Contract','Website and app','Money','Legal and compliance','Other'];
+KINDS.task={label:'Tasks',one:'Task',fields:[
+  {k:'title',l:'What needs doing',t:'text',req:1},{k:'due',l:'Due date',t:'date',d:'today'},
+  {k:'area',l:'Area',t:'select',o:AREAS,d:'Other'},{k:'priority',l:'Priority',t:'select',o:['Normal','High'],d:'Normal'},
+  {k:'status',l:'Status',t:'select',o:['Open','Done'],d:'Open'},{k:'notes',l:'Notes',t:'area'}],
+  title:r=>r.title,
+  meta:r=>(r.area||'')+(r.due?' \u00b7 '+fmtD(r.due):'')+(r.auto?' \u00b7 added automatically':''),
+  pill:r=>{if(r.status==='Done')return{t:'Done',tone:'ok'};if(r.due){const d=diff(r.due,today());if(d<0)return{t:'Overdue',tone:'bad'};if(d===0)return{t:'Today',tone:'warn'}}return{t:r.priority==='High'?'High':'Open',tone:r.priority==='High'?'warn':'mute'}},
+  open:r=>r.status!=='Done',sort:r=>r.due||'9999'};
+function attention(){
+  const out=attention0(),t=today();
+  byKind('task').filter(r=>r.status!=='Done'&&r.due&&!/^Tell the CEO/.test(r.title)).forEach(r=>{
+    const d=diff(r.due,t);
+    if(d<0)out.push({tone:'bad',text:'Task overdue: '+r.title,sub:'Was due '+fmtD(r.due),kind:'task',id:r.id});
+    else if(d===0)out.push({tone:'warn',text:'Due today: '+r.title,sub:r.area||'',kind:'task',id:r.id});
+  });
+  const rank={bad:0,warn:1,info:2};
+  return out.sort((a,b)=>rank[a.tone]-rank[b.tone]);
+}
+const openCount=k=>byKind(k).filter(r=>KINDS[k].open(r)).length;
+const greet=()=>{const h=new Date().getHours();return h<12?'Good morning':(h<17?'Good afternoon':'Good evening')};
+const firstName=()=>String(state.settings.me||'').split(' ')[0]||'there';
+
+/* ================= v2: navigation + drawer ================= */
+function setTitle(){$('#pageTitle').textContent=pageOf(ui.page).l}
+function navigate(id){
+  if(id==='target')id='plan';
+  if(!PAGES.some(p=>p.id===id))id='today';
+  ui.page=id;ui.filter='open';ui.q='';
+  closeDrawer();closeWiz(true);closeForm(true);
+  window.scrollTo(0,0);render(true);
+}
+function buildDrawer(){
+  let i=0,last='',h='<div class="brand"><div class="logo">KS</div><div><b>Operations Desk</b><span>'+esc(state.settings.me)+'</span></div></div>';
+  PAGES.forEach(p=>{
+    if(p.g!==last){h+='<div class="grp">'+p.g+'</div>';last=p.g}
+    let n='';
+    if(KINDS[p.id]){const c=openCount(p.id);if(c)n='<span class="n'+((p.id==='issue'&&byKind('issue').some(r=>r.status==='Open'&&MUST_ESC.includes(r.itype)&&r.escalated!=='Yes'))?' hot':'')+'">'+c+'</span>'}
+    h+='<button class="nav" style="--i:'+(i++)+'" data-act="nav" data-p="'+p.id+'"'+(ui.page===p.id?' aria-current="page"':'')+'>'+ic(p.i)+'<span>'+p.l+'</span>'+n+'</button>';
+  });
+  h+='<div class="dfoot"><span class="label">Theme</span><div class="seg" role="group" aria-label="Theme">'+[['light','Light'],['dark','Dark'],['auto','Auto']].map(x=>'<button data-act="theme" data-t="'+x[0]+'" aria-pressed="'+(theme===x[0])+'">'+x[1]+'</button>').join('')+'</div></div>';
+  $('#drawer').innerHTML=h;
+}
+function openDrawer(){buildDrawer();$('#drawer').classList.add('on');$('#scrim').classList.add('on');$('#menuBtn').setAttribute('aria-expanded','true')}
+function closeDrawer(){$('#drawer').classList.remove('on');$('#scrim').classList.remove('on');$('#menuBtn').setAttribute('aria-expanded','false')}
+
+/* ================= v2: render ================= */
+function render(anim){
+  const p=ui.page,v=$('#view');
+  setTitle();
+  const html=p==='today'?vToday():p==='flow'?vFlow():p==='reports'?vReports():p==='plan'?vPlan():vKind(p);
+  v.innerHTML=html;
+  [].forEach.call(v.children,(c,i)=>{if(anim===false)c.style.animation='none';else c.style.setProperty('--i',Math.min(i,9))});
+  const ring=v.querySelector('.ring');
+  if(ring){if(anim===false)ring.classList.add('go');else requestAnimationFrame(()=>requestAnimationFrame(()=>ring.classList.add('go')))}
+  const fh=$('#fabHost');
+  fh.innerHTML=(p==='reports'||p==='plan'||p==='flow')?'':'<button class="fab" data-act="fab" aria-label="Add">'+ic('plus')+'</button>';
+  if(p==='reports'&&ui.repText==='')buildReport();
+}
+function refresh(){render(false);if(ui.wz)renderWiz(false)}
+function vToday(){
+  const t=today(),s=state.settings,att=attention();
+  const dueT=byKind('task').filter(r=>r.status!=='Done'&&r.due&&r.due<=t).length;
+  const dayDone=!!state.checks[t+'|day'];
+  const sum=att.length?(att.length+' thing'+(att.length>1?'s':'')+' need'+(att.length>1?'':'s')+' you'+(dueT?' \u00b7 '+dueT+' task'+(dueT>1?'s':'')+' due':'')):'All clear. Nothing is overdue or waiting.';
+  const hi='<section class="hi"><span class="label">'+esc(new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}))+'</span><h2>'+greet()+', '+esc(firstName())+'</h2><p>'+esc(sum)+'</p></section>';
+  let term;
+  if(s.start){
+    const n=Math.max(diff(t,s.start)+1,0),end=addDays(s.start,89),pct=Math.max(0,Math.min(1,n/90)),C=2*Math.PI*37;
+    term='<section class="card"><div class="ringrow"><svg class="ring" viewBox="0 0 90 90" style="--c:'+C.toFixed(1)+';--o:'+(C*(1-pct)).toFixed(1)+'" role="img" aria-label="Contract progress"><circle class="t" cx="45" cy="45" r="37"/><circle class="p" cx="45" cy="45" r="37"/></svg><div><span class="label">Contract term</span><div class="big">'+(n<1?'Starts '+fmtD(s.start):(n>90?'Term ended':'Day '+n+' of 90'))+'</div><span class="small muted">Ends '+fmtDY(end)+'</span></div></div></section>';
+  }else term='<section class="card"><span class="label">Contract term</span><div class="big" style="margin:4px 0 10px">Set your start date</div><button class="btn primary" data-act="nav" data-p="plan">Open Plan</button></section>';
+  const top=att.slice(0,3);
+  const first='<section class="card"><h2>Do this first'+(att.length>3?'<button class="small" style="color:var(--accent);font-weight:700" data-act="allatt">See all '+att.length+'</button>':'')+'</h2>'+(top.length?'<div class="list">'+top.map(attRow).join('')+'</div>':'<div class="empty">You are on top of things.</div>')+'</section>';
+  const wf='<div class="wf"><button data-act="wiz-start" data-w="day"><span class="ic">'+ic(dayDone?'tick':'sun')+'</span><b>'+(dayDone?'Day started':'Start my day')+'</b><span class="s">'+(dayDone?'Done for today. Tap to run it again.':'A 2 minute walk through what matters.')+'</span></button><button data-act="wiz-start" data-w="week"><span class="ic">'+ic('cal')+'</span><b>Weekly close-out</b><span class="s">'+WEEKLY.filter(c=>state.checks[weekStart(t)+'|'+c.id]).length+' of '+WEEKLY.length+' done this week</span></button></div>';
+  return banner()+hi+term+first+wf;
+}
+function attRow(a){
+  return '<button class="att '+a.tone+'" data-act="'+(a.kind==='plan'||a.kind==='reports'?'nav':(a.id?'edit':'goto'))+'" data-p="'+a.kind+'" data-kind="'+a.kind+'" data-id="'+(a.id||'')+'"><span><b>'+esc(a.text)+'</b><span class="small muted">'+esc(a.sub||'')+'</span></span></button>';
+}
+function vFlow(){
+  const t=today(),w=weekStart(t),mk=t.slice(0,7);
+  const dW=WEEKLY.filter(c=>state.checks[w+'|'+c.id]).length,dM=MONTHLY.filter(c=>state.checks[mk+'|'+c.id]).length;
+  const card=(id,icn,title,sub)=>'<button class="row" style="margin-bottom:10px;padding:16px" data-act="wiz-start" data-w="'+id+'"><span class="wf" style="display:block;margin:0"><span class="ic" style="display:grid;width:42px;height:42px;border-radius:13px;background:var(--accent-soft);place-items:center">'+ic(icn).replace('<svg','<svg style="width:21px;height:21px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"')+'</span></span><span class="row-main" style="flex:1"><span class="row-title">'+title+'</span><span class="row-meta" style="white-space:normal">'+sub+'</span></span></button>';
+  const auto='<section class="card"><h2>Automation</h2><label class="chk" style="align-items:flex-start"><input type="checkbox" data-act="auto"'+(state.settings.auto?' checked':'')+'><span>Add follow-up tasks automatically<small class="muted" style="display:block;font-weight:500;font-size:13px;margin-top:2px">A recommendation waiting for approval gets a follow-up after 3 days. A serious issue gets a task to tell the CEO today. Staff notes with an action get a progress check. Contract and website deadlines get a chase task. Tasks close by themselves when the record is closed.</small></span></label></section>';
+  return card('day','sun','Start my day','See what is urgent, clear today\u2019s tasks, chase approvals.')+
+    card('week','cal','Weekly close-out',dW+' of '+WEEKLY.length+' steps done this week. Ends with your weekly report.')+
+    card('month','plan','Month-end review',dM+' of '+MONTHLY.length+' steps done for '+esc(monthLabel(mk))+'.')+
+    auto+
+    '<section class="card"><h2>This week\u2019s checklist <span class="muted small">'+dW+' of '+WEEKLY.length+'</span></h2>'+WEEKLY.map(c=>chkHTML(w,c)).join('')+'</section>'+
+    '<section class="card"><h2>'+esc(monthLabel(mk))+' <span class="muted small">'+dM+' of '+MONTHLY.length+'</span></h2>'+MONTHLY.map(c=>chkHTML(mk,c)).join('')+'</section>';
+}
+function taskRow(r){
+  const p=KINDS.task.pill(r),done=r.status==='Done';
+  return '<div class="task'+(done?' done':'')+'"><button class="dot" data-act="tg-task" data-id="'+r.id+'" aria-label="'+(done?'Mark as not done':'Mark as done')+'">'+ic('tick')+'</button><button class="row-main" data-act="edit" data-kind="task" data-id="'+r.id+'"><span class="row-title">'+esc(r.title)+'</span><span class="row-meta">'+esc(KINDS.task.meta(r))+'</span></button><span class="pill '+p.tone+'">'+esc(p.t)+'</span></div>';
+}
+function vKind(k){
+  const K=KINDS[k];let list=byKind(k);const total=list.length;
+  if(ui.filter==='open')list=list.filter(r=>K.open(r));
+  const q=ui.q.trim().toLowerCase();
+  if(q)list=list.filter(r=>JSON.stringify(r).toLowerCase().includes(q));
+  list.sort((a,b)=>{const x=K.sort(a),y=K.sort(b);return K.desc?String(y).localeCompare(String(x)):String(x).localeCompare(String(y))});
+  const rows=list.length?list.map(r=>k==='task'?taskRow(r):rowHTML(k,r)).join(''):'<div class="empty">'+(total?'Nothing matches. Try \u201cAll\u201d.':'No '+esc(K.label.toLowerCase())+' yet. Tap + to add one.')+'</div>';
+  return banner()+
+    '<div class="seg" role="group" aria-label="Filter"><button data-act="filter" data-f="open" aria-pressed="'+(ui.filter==='open')+'">Open</button><button data-act="filter" data-f="all" aria-pressed="'+(ui.filter==='all')+'">All</button></div>'+
+    '<input class="field" id="q" type="search" placeholder="Search '+esc(K.label.toLowerCase())+'" value="'+esc(ui.q)+'" aria-label="Search">'+
+    '<div class="list" id="rows">'+rows+'</div>';
+}
+
+/* ================= v2: automation ================= */
+const CLOSE_STATES={obs:['Resolved'],issue:['Resolved'],money:['Settled'],tech:['Done'],task:['Done'],contract:['Completed','Ended']};
+function afterSave(r){
+  const now=today(),made=[],K=r.kind;
+  const cs=K==='approval'?null:CLOSE_STATES[K];
+  if(K==='approval'){if(r.status!=='Waiting')r.closed=r.closed||now;else delete r.closed}
+  else if(cs){if(cs.includes(r.status))r.closed=r.closed||now;else delete r.closed}
+  if(K==='issue'&&r.escalated==='Yes'&&!r.escDate)r.escDate=now;
+  const links=()=>state.recs.filter(t=>t.kind==='task'&&t.link===r.id&&t.status!=='Done');
+  if(r.closed&&K!=='task')links().forEach(t=>{t.status='Done';t.closed=now});
+  if(K==='issue'&&r.escalated==='Yes')links().filter(t=>/^Tell the CEO/.test(t.title)).forEach(t=>{t.status='Done';t.closed=now});
+  if(!state.settings.auto||K==='task')return made;
+  const add=(title,due,area)=>{
+    if(state.recs.some(t=>t.kind==='task'&&t.link===r.id&&t.title===title))return;
+    const ts=new Date().toISOString();
+    state.recs.push({id:uid(),kind:'task',created:ts,updated:ts,title:title,due:due<now?now:due,area:area,priority:'Normal',status:'Open',notes:'',link:r.id,auto:true});made.push(title);
+  };
+  if(K==='approval'&&r.status==='Waiting')add('Follow up: '+trunc(r.rec,45),addDays(r.date||now,3),r.area||'Other');
+  if(K==='issue'&&r.status==='Open'&&MUST_ESC.includes(r.itype)&&r.escalated!=='Yes')add('Tell the CEO: '+r.itype,now,'Other');
+  if(K==='obs'&&r.status==='Open'&&r.action)add('Check progress: '+(staffName(r.staffId)||'team')+', '+r.type,addDays(now,3),'Staff');
+  if(K==='contract'&&r.due&&r.status!=='Completed'&&r.status!=='Ended')add('Chase: '+trunc(r.milestone||'milestone',35)+' ('+trunc(r.name,25)+')',addDays(r.due,-1),'Contract');
+  if(K==='tech'&&r.due&&r.status!=='Done')add('Check: '+trunc(r.title,45),addDays(r.due,-1),'Website and app');
+  return made;
+}
+function draftFor(r){
+  if(!r)return '';
+  const K=r.kind,ex=v=>v?v:'';
+  if(K==='approval'&&r.status==='Waiting')return 'Good day sir. I am following up on my recommendation of '+fmtDY(r.date)+': '+r.rec+'. Please can you confirm your decision in writing? Thank you.';
+  if(K==='issue'&&r.status==='Open'&&MUST_ESC.includes(r.itype))return 'Good day sir. I am escalating a matter that needs your attention now.\n\nIssue: '+r.itype+' ('+r.sev+')\nFound: '+fmtDY(r.found)+'\nWhat happened: '+trunc(r.what,300)+'\n\nI recommend we discuss it today. Please let me know when you are free.';
+  if(K==='contract'&&r.due&&r.due<today()&&r.status!=='Completed'&&r.status!=='Ended')return 'Good day sir. A delay to report on '+r.name+': "'+(r.milestone||'the next milestone')+'" was due '+fmtDY(r.due)+' and is not yet complete. Evidence of completion: '+(r.evidence||'Not yet')+'. I am following up with '+(r.owner||'the responsible person')+' and will update you. Please advise if you want to take any action.';
+  if(K==='tech'&&r.due&&r.due<today()&&r.status!=='Done')return 'Good day sir. A delay to report on the website and app work: "'+r.title+'" ('+r.area+') was due '+fmtDY(r.due)+' and is still '+r.status.toLowerCase()+'. I am following up with '+(r.owner||'the developer')+' and will update you.';
+  if(K==='money'&&r.status!=='Settled'&&(r.mtype==='Expense'||r.mtype==='Invoice')&&r.approval!=='Approved in writing'&&r.approval!=='Not needed')return 'Good day sir. Please can you approve in writing this '+r.mtype.toLowerCase()+': '+r.what+', '+naira(r.amount)+'. Receipt: '+(r.receipt?'received':'not yet received')+'. Thank you.';
+  if(K==='obs'&&r.status==='Open'&&r.action)return 'Good day sir. A staff matter for your approval of action. '+(staffName(r.staffId)||'Team')+', '+r.type.toLowerCase()+' ('+fmtDY(r.date)+'): '+trunc(r.note,200)+'\n\nMy recommendation: '+trunc(r.action,200)+'\n\nPlease confirm if I should proceed.';
+  return '';
+}
+
+/* ================= v2: guided workflows ================= */
+IC.x='<path d="M6 6l12 12M18 6L6 18"/>';
+const note=t=>'<p class="small" style="color:var(--fg);margin:0 0 12px">'+t+'</p>';
+const wb=(act,label,extra,cls)=>'<button class="btn'+(cls?' '+cls:'')+'" type="button" data-act="'+act+'" '+(extra||'')+'>'+label+'</button>';
+const btnRow=a=>'<div class="btn-row" style="margin-top:8px">'+a.join('')+'</div>';
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const draftBox=text=>'<div class="drafts" style="margin-top:12px"><span class="label">Draft message</span><textarea class="field">'+esc(text)+'</textarea><button class="btn" type="button" data-act="copy-draft">Copy message</button></div>';
+const attList=(items,empty)=>items.length?'<div class="list">'+items.map(attRow).join('')+'</div>':'<div class="empty">'+empty+'</div>';
+const CTX={
+ w1:()=>note('You have <b>'+plural(openCount('obs'),'open staff note')+'</b>. Check attendance and productivity, then log what you saw.')+btnRow([wb('wiz-new','+ Staff note','data-kind="obs"','primary'),wb('wiz-go','See notes','data-p="obs"')]),
+ w2:()=>{const c=byKind('contract').filter(r=>isOpen('contract',r)),m=c.filter(r=>!r.milestone||!r.due).length;return note('<b>'+plural(c.length,'contract')+'</b> in the register'+(m?'. <b>'+m+'</b> without a next milestone or due date.':'.'))+btnRow([wb('wiz-new','+ Contract','data-kind="contract"','primary'),wb('wiz-go','Open register','data-p="contract"')])},
+ w3:()=>{const c=byKind('contract').filter(r=>isOpen('contract',r)&&r.due&&r.due<=addDays(today(),7)&&r.evidence!=='Verified');return note('Contracts due within 7 days with no verified evidence.')+attList(c.map(r=>({tone:r.due<today()?'bad':'warn',text:(r.milestone||'Milestone')+' ('+r.name+')',sub:'Due '+fmtD(r.due)+' \u00b7 evidence: '+(r.evidence||'Not yet'),kind:'contract',id:r.id})),'Nothing due in the next 7 days.')},
+ w4:()=>{const c=byKind('tech').filter(r=>r.status!=='Done'&&(r.ceo==='Waiting'||(r.due&&r.due<=addDays(today(),7))));return note('Website and app items that are late, due soon or waiting for the CEO.')+attList(c.map(r=>({tone:r.due&&r.due<today()?'bad':'warn',text:r.title,sub:r.area+(r.due?' \u00b7 due '+fmtD(r.due):'')+(r.ceo==='Waiting'?' \u00b7 waiting for CEO':''),kind:'tech',id:r.id})),'Nothing late or due soon.')+btnRow([wb('wiz-new','+ Item','data-kind="tech"')])},
+ w5:()=>{const m=byKind('money').filter(r=>r.status!=='Settled'),a=m.filter(r=>r.mtype==='Expense'&&r.approval!=='Approved in writing'&&r.approval!=='Not needed').length,i=m.filter(r=>r.mtype==='Invoice'&&r.date&&r.date<=addDays(today(),7)).length,x=m.filter(r=>r.mtype==='Irregularity').length;return note('Without written approval: <b>'+a+'</b>. Invoices due within 7 days: <b>'+i+'</b>. Irregularities: <b>'+x+'</b>.')+btnRow([wb('wiz-new','+ Expense or invoice','data-kind="money"','primary'),wb('wiz-go','Open money','data-p="money"')])},
+ w6:()=>{const o=byKind('obs').filter(r=>r.status==='Open'&&r.action).map(r=>({tone:'warn',text:(staffName(r.staffId)||'Team')+': '+r.type,sub:trunc(r.action,70),kind:'obs',id:r.id})),i=byKind('issue').filter(r=>r.status==='Open').map(r=>({tone:'warn',text:r.itype,sub:trunc(r.what,70),kind:'issue',id:r.id}));return note('Corrective actions and issues still open. Chase each one.')+attList(o.concat(i),'No open corrective actions.')},
+ w7:()=>{const r=byKind('contract').filter(x=>x.status==='At risk'||x.status==='Breached');return note('Ask Ekpo about legal remedies and compliance.')+draftBox('Good day Barrister. Weekly check on legal and compliance. '+(r.length?'Contracts needing your attention: '+r.map(x=>x.name+' ('+x.status.toLowerCase()+')').join(', ')+'. ':'No contract is flagged at risk from my side. ')+'Is there anything I should know on remedies, notices or compliance this week? Thank you.')},
+ w8:()=>note('Your weekly report is built from this week\u2019s records. Check it, copy it, and send it to the CEO.')+btnRow([wb('wiz-report','Open weekly report','data-r="weekly"','primary')]),
+ w9:()=>note('Hold the weekly review with the Company. Bring the report, open issues and anything waiting for written approval.'),
+ m1:()=>{const tg=byKind('target').filter(r=>r.month===today().slice(0,7)),nw=tg.filter(r=>!r.written).length;return note('<b>'+plural(tg.length,'target')+'</b> for this month'+(nw?', <b>'+nw+'</b> not agreed in writing yet.':'.'))+btnRow([wb('wiz-new','+ Target','data-kind="target"','primary')])},
+ m2:()=>{const m=byKind('money').filter(r=>r.mtype==='Expense'&&r.date&&r.date.slice(0,7)===today().slice(0,7));return note('Expenses this month: <b>'+m.length+'</b>. Without written approval: <b>'+m.filter(r=>r.approval!=='Approved in writing'&&r.approval!=='Not needed').length+'</b>. Without a receipt: <b>'+m.filter(r=>!r.receipt).length+'</b>.')+btnRow([wb('wiz-go','Open money','data-p="money"')])},
+ m3:()=>note('Your monthly report is built from this month\u2019s records and targets.')+btnRow([wb('wiz-report','Open monthly report','data-r="monthly"','primary')]),
+ m4:()=>note('Hold the monthly review with the Company. Bring evidence for each target.'),
+ m5:()=>note('Copy a backup, then paste it into Notes. It takes ten seconds.')+btnRow([wb('copy-backup','Copy backup','','primary')])
+};
+function wizSteps(id){
+  const t=today();
+  if(id==='day')return [
+    {s:'Start of day',t:greet()+', '+firstName(),p:'Here is where things stand.',body:()=>{const a=attention(),dt=byKind('task').filter(r=>r.status!=='Done'&&r.due&&r.due<=t).length;return '<div class="list"><div class="att '+(a.some(x=>x.tone==='bad')?'bad':'info')+'"><span><b>'+plural(a.length,'item')+' need attention</b></span></div><div class="att info"><span><b>'+plural(dt,'task')+' due today or late</b></span></div><div class="att info"><span><b>'+plural(openCount('approval'),'recommendation')+' waiting for approval</b></span></div></div>'}},
+    {s:'Step 1',t:'Urgent first',p:'Anything red or amber. Tap one to open it.',body:()=>attList(attention().slice(0,6),'Nothing urgent. Good.')},
+    {s:'Step 2',t:'Today\u2019s tasks',p:'Tick them off as you go.',body:()=>{const k=byKind('task').filter(r=>r.status!=='Done'&&r.due&&r.due<=t);return (k.length?'<div class="list">'+k.map(taskRow).join('')+'</div>':'<div class="empty">No tasks due today.</div>')+btnRow([wb('wiz-new','+ Task','data-kind="task"')])}},
+    {s:'Step 3',t:'Walk the floor',p:'Check attendance and what people are working on. Log anything you see.',body:()=>btnRow([wb('wiz-new','+ Staff note','data-kind="obs"'),wb('wiz-new','+ Expense or invoice','data-kind="money"'),wb('wiz-new','+ Issue','data-kind="issue"')])},
+    {s:'Step 4',t:'Chase approvals',p:'Recommendations still waiting for the CEO\u2019s written approval. Open one to copy a follow-up message.',body:()=>attList(byKind('approval').filter(r=>r.status==='Waiting').map(r=>({tone:diff(t,r.date)>5?'warn':'info',text:r.rec,sub:'Waiting '+diff(t,r.date)+' days',kind:'approval',id:r.id})),'Nothing waiting.')},
+    {s:'Finished',t:'You are set for today',p:'Repeat tomorrow. Anything serious goes to the CEO straight away.',final:1,body:()=>''}
+  ];
+  const isW=id==='week',list=isW?WEEKLY:MONTHLY,key=isW?weekStart(t):t.slice(0,7);
+  return list.map((c,i)=>({s:'Step '+(i+1)+' of '+list.length+' \u00b7 '+c.s,t:c.t,check:key+'|'+c.id,body:CTX[c.id]})).concat([{s:'Finished',t:isW?'Week closed':'Month closed',p:'Well done.',final:1,body:()=>{const n=list.filter(c=>state.checks[key+'|'+c.id]).length;return note('You completed <b>'+n+' of '+list.length+'</b> steps.'+(n<list.length?' You can reopen this any time to finish the rest.':''))}}]);
+}
+function startWiz(id){ui.wz={id:id,i:0,pw:0};$('#wiz').classList.add('on');document.body.style.overflow='hidden';renderWiz(true)}
+function closeWiz(quiet){
+  if(!ui.wz&&!$('#wiz').classList.contains('on'))return;
+  ui.wz=null;$('#wiz').classList.remove('on');document.body.style.overflow='';
+  if(!quiet)render(false);
+}
+function renderWiz(anim){
+  const z=ui.wz;if(!z)return;
+  const steps=wizSteps(z.id),n=steps.length;z.i=Math.max(0,Math.min(z.i,n-1));
+  const s=steps[z.i],last=z.i===n-1,done=s.check?!!state.checks[s.check]:false,pct=Math.round(z.i/(n-1)*100);
+  if(last&&z.id==='day'&&!state.checks[today()+'|day']){state.checks[today()+'|day']=true;persist()}
+  $('#wiz').innerHTML='<div class="wz-top"><button class="ib" type="button" data-act="wiz-close" aria-label="Close">'+ic('x')+'</button><div class="wz-bar"><i style="width:'+(z.pw||0)+'%"></i></div><span class="small muted">'+(z.i+1)+' / '+n+'</span></div>'+
+   '<div class="wz-body"><div class="wz-card"'+(anim?'':' style="animation:none"')+'><span class="wz-step">'+esc(s.s||'')+'</span><h2>'+esc(s.t)+'</h2>'+(s.p?'<p>'+esc(s.p)+'</p>':'')+(s.body?s.body():'')+'</div></div>'+
+   '<div class="wz-foot">'+(z.i>0?'<button class="btn" type="button" data-act="wiz-prev">Back</button>':'')+
+   (s.check?'<button class="btn" type="button" data-act="wiz-skip">'+(done?'Next':'Skip')+'</button><button class="btn primary" type="button" data-act="wiz-done">'+(done?'Done \u2713':'Done, next')+'</button>':'<button class="btn primary" type="button" data-act="'+(last?'wiz-close':'wiz-next')+'">'+(last?'Finish':'Next')+'</button>')+'</div>';
+  const bar=$('#wiz .wz-bar i');requestAnimationFrame(()=>requestAnimationFrame(()=>{if(bar)bar.style.width=pct+'%'}));z.pw=pct;
+  const wbd=$('#wiz .wz-body');if(wbd)wbd.scrollTop=0;
+}
+
+/* ================= v2: sheets and forms ================= */
+let sheetTok=0;
+function openSheet(title,inner){
+  const tok=++sheetTok;
+  $('#layer').innerHTML='<div class="sheet-bg" id="bg" data-tok="'+tok+'"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="grab"></div><header><h2>'+esc(title)+'</h2><button class="x" type="button" data-act="close">Close</button></header>'+inner+'</div></div>';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=$('#bg');if(b&&+b.dataset.tok===tok)b.classList.add('on')}));
+}
+function closeForm(now){
+  const b=$('#bg');if(!b)return;
+  if(now){$('#layer').innerHTML='';return}
+  const tok=sheetTok;b.classList.remove('on');
+  setTimeout(()=>{if(tok===sheetTok)$('#layer').innerHTML=''},400);
+}
+function defVal(f){return f.d==='today'?today():(f.d==='month'?today().slice(0,7):(f.d!=null?f.d:''))}
+function openForm(kind,id){
+  const K=KINDS[kind],rec=id?state.recs.find(r=>r.id===id):null;
+  const html=K.fields.map(f=>{
+    const val=rec?rec[f.k]:defVal(f),fid='f-'+f.k;
+    if(f.t==='text')return '<label class="f">'+esc(f.l)+'<input id="'+fid+'" type="text" value="'+esc(val)+'"'+(f.req?' required':'')+'></label>';
+    if(f.t==='area')return '<label class="f">'+esc(f.l)+'<textarea id="'+fid+'"'+(f.req?' required':'')+'>'+esc(val)+'</textarea></label>';
+    if(f.t==='date')return '<label class="f">'+esc(f.l)+'<input id="'+fid+'" type="date" value="'+esc(val)+'"></label>';
+    if(f.t==='month')return '<label class="f">'+esc(f.l)+'<input id="'+fid+'" type="month" value="'+esc(val)+'"></label>';
+    if(f.t==='num')return '<label class="f">'+esc(f.l)+'<input id="'+fid+'" type="number" inputmode="decimal" min="0" value="'+esc(val)+'"></label>';
+    if(f.t==='check')return '<label class="chk"><input id="'+fid+'" type="checkbox"'+(val?' checked':'')+'>'+esc(f.l)+'</label>';
+    if(f.t==='select')return '<label class="f">'+esc(f.l)+'<select id="'+fid+'">'+f.o.map(o=>'<option'+(String(val)===o?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select></label>';
+    if(f.t==='ref'){const list=byKind(f.of);return '<label class="f">'+esc(f.l)+'<select id="'+fid+'"><option value="">Whole team</option>'+list.map(s=>'<option value="'+s.id+'"'+(val===s.id?' selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></label>'}
+    return '';
+  }).join('');
+  const dr=draftFor(rec);
+  openSheet((rec?'Edit ':'New ')+K.one.toLowerCase(),
+    (dr?draftBox(dr).replace(' style="margin-top:12px"',' style="margin-bottom:14px"'):'')+
+    '<form id="form" data-kind="'+kind+'" data-id="'+(id||'')+'">'+html+
+    (kind==='obs'&&!byKind('staff').length?'<p class="small muted" style="margin:0">Tip: add your staff first (menu, Staff) to pick names here.</p>':'')+
+    '<div class="btn-row"><button class="btn primary" type="submit" style="flex:1">Save</button>'+(rec?'<button class="btn danger" type="button" data-act="del">Delete</button>':'')+'</div></form>');
+  const first=$('#layer input[type=text],#layer textarea.nofocus');if(first&&!rec)setTimeout(()=>first.focus(),350);
+}
+function saveForm(form){
+  const kind=form.dataset.kind,id=form.dataset.id,K=KINDS[kind],data={};
+  for(const f of K.fields){
+    const el=form.querySelector('#f-'+f.k);let val=f.t==='check'?el.checked:el.value.trim();
+    if(f.t==='num')val=val===''?'':Number(val);
+    if(f.req&&!val){el.focus();toast('Please fill in: '+f.l);return}
+    data[f.k]=val;
+  }
+  const now=new Date().toISOString();let rec;
+  if(id){rec=state.recs.find(x=>x.id===id);if(rec){Object.assign(rec,data,{updated:now});delete rec.example}}
+  else{rec=Object.assign({id:uid(),kind:kind,created:now,updated:now},data);state.recs.push(rec)}
+  const made=rec?afterSave(rec):[];
+  persist();closeForm();refresh();
+  toast('Saved'+(made.length?' \u00b7 '+plural(made.length,'follow-up task')+' added':''));
+}
+let toastT;
+function toast(t){const old=$('.toast');if(old)old.remove();document.body.insertAdjacentHTML('beforeend','<div class="toast" role="status">'+esc(t)+'</div>');clearTimeout(toastT);toastT=setTimeout(()=>{const e=$('.toast');if(e)e.remove()},2600)}
+function quickAdd(){
+  openSheet('Add something','<div class="list">'+['task','obs','issue','money','approval','contract','tech','staff'].map(k=>'<button class="row" data-act="new" data-kind="'+k+'"><span class="row-main"><span class="row-title">'+esc(KINDS[k].one)+'</span></span><span class="pill acc">+</span></button>').join('')+'</div>');
+}
+
+/* ================= v2: events ================= */
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');
+  if(!el){if(e.target.id==='bg')closeForm();if(e.target.id==='scrim')closeDrawer();return}
+  const a=el.dataset.act,d=el.dataset;
+  switch(a){
+    case 'menu':return openDrawer();
+    case 'nav':return navigate(d.p||d.tab);
+    case 'tab':return navigate(d.tab);
+    case 'goto':return navigate(d.kind);
+    case 'fab':return KINDS[ui.page]?openForm(ui.page):quickAdd();
+    case 'new':return openForm(d.kind);
+    case 'edit':return openForm(d.kind,d.id);
+    case 'close':return closeForm();
+    case 'allatt':{const at=attention();return openSheet('Needs attention ('+at.length+')','<div class="list">'+at.map(attRow).join('')+'</div>')}
+    case 'filter':ui.filter=d.f;render(false);return;
+    case 'theme':theme=d.t;try{localStorage.setItem(LS_THEME2,theme)}catch(x){}applyTheme(theme);buildDrawer();return;
+    case 'tg-task':{const r=state.recs.find(x=>x.id===d.id);if(!r)return;r.status=r.status==='Done'?'Open':'Done';r.updated=new Date().toISOString();afterSave(r);persist();refresh();if(r.status==='Done')toast('Task done');return}
+    case 'del':{
+      if(d.armed){const f=$('#form'),rid=f.dataset.id;state.recs=state.recs.filter(r=>r.id!==rid&&!(r.kind==='task'&&r.auto&&r.link===rid));persist();closeForm();refresh();toast('Deleted');return}
+      el.dataset.armed='1';el.textContent='Tap again to delete';setTimeout(()=>{if(el.isConnected){delete el.dataset.armed;el.textContent='Delete'}},4000);return;
+    }
+    case 'clear-examples':state.recs=state.recs.filter(r=>!r.example);persist();render(false);toast('Examples cleared');return;
+    case 'wiz-start':return startWiz(d.w);
+    case 'wiz-close':return closeWiz();
+    case 'wiz-prev':ui.wz.i--;return renderWiz(true);
+    case 'wiz-next':case 'wiz-skip':ui.wz.i++;return renderWiz(true);
+    case 'wiz-done':{const s=wizSteps(ui.wz.id)[ui.wz.i];if(s&&s.check){state.checks[s.check]=true;persist()}ui.wz.i++;return renderWiz(true)}
+    case 'wiz-new':return openForm(d.kind);
+    case 'wiz-go':closeWiz(true);return navigate(d.p);
+    case 'wiz-report':ui.rep=d.r;ui.repText='';closeWiz(true);return navigate('reports');
+    case 'copy-draft':{const ta=el.closest('.drafts').querySelector('textarea');return copyText(ta.value,'Message copied. Paste it in WhatsApp.')}
+    case 'rep':ui.rep=d.r;ui.repText='';render(false);return;
+    case 'rebuild':buildReport();toast('Report rebuilt');return;
+    case 'copy-report':return copyText($('#repText').value,'Report copied');
+    case 'copy-backup':return copyText(JSON.stringify(state),'Backup copied. Paste it into Notes.');
+    case 'show-restore':{const r=$('#restore');r.hidden=!r.hidden;return}
+    case 'restore':
+      if(!el.dataset.armed){el.dataset.armed='1';el.textContent='Tap again to replace everything';return}
+      try{const s=JSON.parse($('#restoreText').value);if(!s||!Array.isArray(s.recs))throw 0;state=Object.assign(blank(),s,{settings:Object.assign(blank().settings,s.settings||{})});persist();render(false);toast('Backup restored')}
+      catch(x){toast('That is not a valid backup');delete el.dataset.armed;el.textContent='Replace everything with this backup'}
+      return;
+  }
+});
+$('#menuBtn').addEventListener('click',openDrawer);
+document.addEventListener('change',e=>{
+  const el=e.target,d=el.dataset||{};
+  if(d.act==='chk'){state.checks[d.key]=el.checked;persist();refresh();return}
+  if(d.act==='auto'){state.settings.auto=el.checked;persist();toast(el.checked?'Follow-up tasks are on':'Follow-up tasks are off');return}
+  if(el.id==='s-start'){state.settings.start=el.value;persist();render(false);return}
+  if(el.id==='s-reportDay'){state.settings.reportDay=+el.value;persist();return}
+  if(el.id==='s-payDay'){state.settings.payDay=el.value;persist();return}
+  if(el.id==='repMonth'){ui.repMonth=el.value;ui.repText='';render(false);return}
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='q'){ui.q=e.target.value;const tmp=document.createElement('div');tmp.innerHTML=vKind(ui.page);$('#rows').innerHTML=tmp.querySelector('#rows').innerHTML}
+  if(e.target.id==='repText')ui.repText=e.target.value;
+});
+document.addEventListener('submit',e=>{if(e.target.id==='form'){e.preventDefault();saveForm(e.target)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeForm();closeDrawer()}});
+
+/* ================= v2: theme + start ================= */
+const LS_THEME2='ksdesk.theme2';
+let theme='light';try{theme=localStorage.getItem(LS_THEME2)||'light'}catch(e){}
+function applyTheme(t){const r=document.documentElement;if(t==='dark'||t==='light')r.setAttribute('data-theme',t);else r.removeAttribute('data-theme')}
+applyTheme(theme);
+if(!state.seeded&&!state.recs.length&&!state.updatedAt)seed();
+setSync('On this phone');
+render(true);
+initDb();
+})();
+</script>
+
+</body></html>
